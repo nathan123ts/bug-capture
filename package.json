@@ -1,0 +1,11 @@
+{
+  "name": "bug-capture",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Hotkey -> screenshot + draw + dictated notes -> one Linear issue.",
+  "scripts": {
+    "start": "bun run server.ts",
+    "dev": "bun --watch server.ts"
+  }
+}

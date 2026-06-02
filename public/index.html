@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bug Capture</title>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --line:#272b34; --text:#e6e8ec; --muted:#8b93a1; --accent:#5b8cff; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.45 -apple-system, system-ui, sans-serif; }
+  .app { display: grid; grid-template-columns: 1fr 360px; height: 100vh; }
+
+  /* left / canvas pane */
+  .left { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--line); }
+  .toolbar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .tool { background: #20242d; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
+  .tool:hover { border-color: #3a4150; }
+  .tool.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #2c313b; cursor: pointer; padding: 0; }
+  .swatch.active { outline: 2px solid #fff; outline-offset: 1px; }
+  .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+  .canvas-wrap { flex: 1; overflow: auto; display: grid; place-items: center; padding: 16px; }
+  canvas { background: #000; max-width: 100%; box-shadow: 0 6px 30px rgba(0,0,0,.5); cursor: crosshair; }
+
+  /* right / notes pane */
+  .right { display: flex; flex-direction: column; background: var(--panel); }
+  .right h1 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0; padding: 14px 16px 0; }
+  textarea { flex: 1; margin: 12px 16px; resize: none; background: #0e1014; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font: 15px/1.5 inherit; }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  .actions { padding: 0 16px 16px; }
+  .create { width: 100%; padding: 12px; border: none; border-radius: 10px; background: var(--accent); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .create:disabled { opacity: .5; cursor: default; }
+  .status { padding: 0 16px 16px; color: var(--muted); min-height: 20px; }
+  .status a { color: var(--accent); }
+  .status.error { color: #ff7a7a; }
+  .hint { padding: 0 16px 12px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="left">
+    <div class="toolbar">
+      <button class="tool active" data-tool="pen">✏️ Pen</button>
+      <button class="tool" data-tool="arrow">↗ Arrow</button>
+      <button class="tool" data-tool="box">▭ Box</button>
+      <span class="sep"></span>
+      <button class="swatch active" data-color="#ff3b30" style="background:#ff3b30"></button>
+      <button class="swatch" data-color="#ffd60a" style="background:#ffd60a"></button>
+      <button class="swatch" data-color="#34c759" style="background:#34c759"></button>
+      <button class="swatch" data-color="#0a84ff" style="background:#0a84ff"></button>
+      <button class="swatch" data-color="#ffffff" style="background:#ffffff"></button>
+      <span class="sep"></span>
+      <button class="tool" id="undo">↶ Undo</button>
+      <button class="tool" id="clear">🗑 Clear</button>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="canvas"></canvas>
+    </div>
+  </div>
+
+  <div class="right">
+    <h1>Notes</h1>
+    <textarea id="notes" placeholder="Dictate the problem with Wispr Flow… (first line becomes the issue title)" autofocus></textarea>
+    <div class="hint">Goes to the <strong>DealDesk</strong> team. The annotated screenshot is attached.</div>
+    <div class="actions">
+      <button class="create" id="create">Create task</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const statusEl = document.getElementById("status");
+
+let tool = "pen";
+let color = "#ff3b30";
+const LINE_WIDTH = 4;
+
+// Each stroke is an object so undo/redraw stays clean.
+// pen:   { tool:'pen', color, points:[{x,y}...] }
+// arrow: { tool:'arrow', color, x0,y0,x1,y1 }
+// box:   { tool:'box', color, x0,y0,x1,y1 }
+let strokes = [];
+let current = null;
+
+const bg = new Image();
+bg.onload = () => { canvas.width = bg.naturalWidth; canvas.height = bg.naturalHeight; redraw(); };
+bg.onerror = () => setStatus("No screenshot captured yet. Run the capture hotkey first.", true);
+bg.src = "/current.png?ts=" + Date.now();
+
+function redraw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0);
+  for (const s of strokes) drawStroke(s);
+  if (current) drawStroke(current);
+}
+
+function drawStroke(s) {
+  ctx.strokeStyle = s.color;
+  ctx.fillStyle = s.color;
+  ctx.lineWidth = LINE_WIDTH;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  if (s.tool === "pen") {
+    ctx.beginPath();
+    s.points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.stroke();
+  } else if (s.tool === "box") {
+    ctx.strokeRect(s.x0, s.y0, s.x1 - s.x0, s.y1 - s.y0);
+  } else if (s.tool === "arrow") {
+    drawArrow(s.x0, s.y0, s.x1, s.y1);
+  }
+}
+
+function drawArrow(x0, y0, x1, y1) {
+  const head = 14 + LINE_WIDTH * 2;
+  const ang = Math.atan2(y1 - y0, x1 - x0);
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - head * Math.cos(ang - Math.PI / 6), y1 - head * Math.sin(ang - Math.PI / 6));
+  ctx.lineTo(x1 - head * Math.cos(ang + Math.PI / 6), y1 - head * Math.sin(ang + Math.PI / 6));
+  ctx.closePath(); ctx.fill();
+}
+
+// Map a mouse event to canvas pixel coords (canvas is scaled by CSS).
+function pos(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * (canvas.width / r.width), y: (e.clientY - r.top) * (canvas.height / r.height) };
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  const p = pos(e);
+  current = tool === "pen"
+    ? { tool, color, points: [p] }
+    : { tool, color, x0: p.x, y0: p.y, x1: p.x, y1: p.y };
+  redraw();
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (!current) return;
+  const p = pos(e);
+  if (current.tool === "pen") current.points.push(p);
+  else { current.x1 = p.x; current.y1 = p.y; }
+  redraw();
+});
+function finish() { if (current) { strokes.push(current); current = null; redraw(); } }
+canvas.addEventListener("pointerup", finish);
+canvas.addEventListener("pointercancel", finish);
+
+// toolbar wiring
+document.querySelectorAll(".tool[data-tool]").forEach((b) =>
+  b.addEventListener("click", () => {
+    tool = b.dataset.tool;
+    document.querySelectorAll(".tool[data-tool]").forEach((x) => x.classList.toggle("active", x === b));
+  }));
+document.querySelectorAll(".swatch").forEach((b) =>
+  b.addEventListener("click", () => {
+    color = b.dataset.color;
+    document.querySelectorAll(".swatch").forEach((x) => x.classList.toggle("active", x === b));
+  }));
+document.getElementById("undo").addEventListener("click", () => { strokes.pop(); redraw(); });
+document.getElementById("clear").addEventListener("click", () => { strokes = []; redraw(); });
+
+function setStatus(html, isError) {
+  statusEl.innerHTML = html;
+  statusEl.classList.toggle("error", !!isError);
+}
+
+const createBtn = document.getElementById("create");
+createBtn.addEventListener("click", async () => {
+  createBtn.disabled = true;
+  setStatus("Creating issue…", false);
+  try {
+    const image = canvas.toDataURL("image/png");
+    const notes = document.getElementById("notes").value;
+    const res = await fetch("/create", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ image, notes }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Request failed");
+    setStatus(`Created <a href="${data.url}" target="_blank">${data.identifier}</a> — opening…`, false);
+    window.open(data.url, "_blank");
+  } catch (err) {
+    setStatus("Error: " + err.message + " (your drawing and notes are kept — try again)", true);
+    createBtn.disabled = false;
+  }
+});
+
+// Cmd/Ctrl+Enter also creates.
+document.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") createBtn.click();
+});
+</script>
+</body>
+</html>
