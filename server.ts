@@ -10,6 +10,9 @@ import { mkdirSync, existsSync } from "fs";
 const PORT = Number(process.env.PORT ?? 7788);
 const LINEAR_API_KEY = process.env.LINEAR_API_KEY ?? "";
 const LINEAR_TEAM_ID = process.env.LINEAR_TEAM_ID ?? "";
+// With a shared API key every issue is created by the key's owner, so stamp
+// the actual reporter into the description.
+const REPORTER_NAME = (process.env.REPORTER_NAME ?? "").trim();
 const LINEAR_API = "https://api.linear.app/graphql";
 
 // Runtime dir holds the freshly captured screenshot + archived annotated copies.
@@ -139,7 +142,8 @@ const server = Bun.serve({
 
         const assetUrl = await uploadImage(bytes, `bug-${stamp}.png`);
         const noteText = (notes ?? "").trim();
-        const description = `${noteText}${noteText ? "\n\n" : ""}![bug capture](${assetUrl})`;
+        const reporterLine = REPORTER_NAME ? `\n\n_Reported by ${REPORTER_NAME}_` : "";
+        const description = `${noteText}${noteText ? "\n\n" : ""}![bug capture](${assetUrl})${reporterLine}`;
         const title = titleFromNotes(noteText);
 
         const issue = await createIssue(title, description);

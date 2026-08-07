@@ -16,43 +16,53 @@ the new issue in your browser.
 
 ## One-time setup
 
-### 1. Linear API key
-Linear → **Settings → Security & access → Personal API keys → New API key**.
-Copy `.env.example` to `.env` and paste it in:
+Requires macOS and [Bun](https://bun.sh) (`curl -fsSL https://bun.sh/install | bash`).
 
 ```bash
-cp .env.example .env
-# edit .env, set LINEAR_API_KEY=lin_api_...
+git clone https://github.com/nathan123ts/bug-capture.git
+cd bug-capture
+./install.sh          # creates .env from the template
+# edit .env — set LINEAR_API_KEY and REPORTER_NAME (see below)
+./install.sh          # installs + starts the always-on server (launchd)
 ```
 
-`LINEAR_TEAM_ID` is already set to DealDesk.
+### The two .env values you must set
 
-### 2. Run the always-on server (launchd)
-```bash
-cp com.nathaniel.bugcapture.plist ~/Library/LaunchAgents/
-launchctl load ~/Library/LaunchAgents/com.nathaniel.bugcapture.plist
-```
-Logs: `~/.bugcapture/server.log`. To restart after editing code:
-```bash
-launchctl kickstart -k gui/$(id -u)/com.nathaniel.bugcapture
-```
-(Or just run `bun run server.ts` in a terminal while testing.)
+- **`LINEAR_API_KEY`** — team members: ask Nathaniel for the **shared DealDesk key**.
+  Issues created with it show Nathaniel as the creator, which is expected. (You can
+  instead use your own personal API key — Linear → **Settings → Security & access →
+  Personal API keys** — if you want issues filed as yourself.)
+- **`REPORTER_NAME`** — your name. It's stamped at the bottom of every issue
+  (`Reported by <name>`) so we know who actually filed it.
 
-### 3. Make the capture script executable
-```bash
-chmod +x capture.sh
-```
+`LINEAR_TEAM_ID` is already set to DealDesk — leave it.
 
-### 4. Bind a hotkey
+### Bind a hotkey
+
 **macOS Shortcuts (no install):**
 1. Open the **Shortcuts** app → new shortcut → add **Run Shell Script**.
-2. Script: `/Users/nathanieltsung/bug-capture/capture.sh`  (Shell: `/bin/bash`).
-3. Shortcut details (ⓘ) → **Add Keyboard Shortcut** → e.g. `⌃⌥⌘ B`.
+2. Script: `<path-to-your-clone>/capture.sh`  (Shell: `/bin/bash`).
+3. Shortcut details (ⓘ) → **Add Keyboard Shortcut** → e.g. `⌘⇧2`.
+
+**Hammerspoon** (what Nathaniel uses — ⌘⇧2):
+```lua
+hs.hotkey.bind({ "cmd", "shift" }, "2", function()
+  hs.task.new("/bin/bash", nil, { "-lc", "<path-to-your-clone>/capture.sh" }):start()
+end)
+```
 
 The first run will ask for **Screen Recording** permission (for `screencapture`) — allow it.
 
-_Alternatives:_ a Raycast Script Command pointing at `capture.sh`, or Hammerspoon
-`hs.hotkey.bind`.
+_Also works:_ a Raycast Script Command pointing at `capture.sh`.
+
+### Server management
+
+`install.sh` sets up launchd job `com.bugcapture` (starts at login, auto-restarts).
+Logs: `~/.bugcapture/server.log`. To restart after editing code or `.env`:
+```bash
+launchctl kickstart -k gui/$(id -u)/com.bugcapture
+```
+(Or just run `bun run server.ts` in a terminal while testing.)
 
 ## Using it
 1. Hit the hotkey → drag a region (or press **Space** for a window; **Esc** cancels).
@@ -70,7 +80,7 @@ If Linear errors, the page shows why and **keeps your drawing + notes** so you c
 | `capture.sh` | screenshot → save to `~/.bugcapture/current.png` → open the UI |
 | `server.ts` | Bun server: serves UI, `POST /create` → Linear |
 | `public/index.html` | two-pane draw + notes UI |
-| `com.nathaniel.bugcapture.plist` | keeps the server alive at login |
-| `.env` | `LINEAR_API_KEY`, `LINEAR_TEAM_ID`, `PORT` |
+| `install.sh` | .env bootstrap + generates/loads the launchd plist for this machine |
+| `.env` | `LINEAR_API_KEY`, `REPORTER_NAME`, `LINEAR_TEAM_ID`, `PORT` |
 
 Annotated captures are archived under `~/.bugcapture/capture-<timestamp>.png`.
