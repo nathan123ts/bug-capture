@@ -10,6 +10,8 @@ import { mkdirSync, existsSync } from "fs";
 const PORT = Number(process.env.PORT ?? 7788);
 const LINEAR_API_KEY = process.env.LINEAR_API_KEY ?? "";
 const LINEAR_TEAM_ID = process.env.LINEAR_TEAM_ID ?? "";
+// Optional: file every issue into this Linear project (in addition to the team).
+const LINEAR_PROJECT_ID = process.env.LINEAR_PROJECT_ID ?? "";
 // With a shared API key every issue is created by the key's owner, so stamp
 // the actual reporter into the description.
 const REPORTER_NAME = (process.env.REPORTER_NAME ?? "").trim();
@@ -88,7 +90,14 @@ async function createIssue(title: string, description: string): Promise<{ url: s
     `mutation IssueCreate($input: IssueCreateInput!) {
        issueCreate(input: $input) { success issue { url identifier } }
      }`,
-    { input: { teamId: LINEAR_TEAM_ID, title, description } },
+    {
+      input: {
+        teamId: LINEAR_TEAM_ID,
+        title,
+        description,
+        ...(LINEAR_PROJECT_ID ? { projectId: LINEAR_PROJECT_ID } : {}),
+      },
+    },
   );
   if (!data.issueCreate?.success) throw new Error("Linear issueCreate failed");
   return data.issueCreate.issue;
