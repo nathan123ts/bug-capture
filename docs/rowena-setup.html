@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>bug-capture — Setup for Rowena</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #FFFFFF; --bg-2: #F7F6F2; --bg-3: #ECEAE1;
+    --ink: #0A0A09; --ink-2: #4A4843; --ink-3: #8A8780; --ink-4: #C5C0B7;
+    --rule: #0A0A0915; --rule-2: #0A0A0930;
+    --accent: #B83A2C; --accent-deep: #862217;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Hanken Grotesk", sans-serif;
+    font-size: 16px; line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap-narrow { max-width: 920px; margin: 0 auto; padding: 0 40px; }
+  header { border-bottom: 1px solid var(--rule); padding: 56px 0 40px; }
+  .kicker {
+    font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 500;
+    letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent);
+    margin-bottom: 14px;
+  }
+  h1 { font-size: 36px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .lede { margin-top: 14px; font-size: 18px; color: var(--ink-2); max-width: 64ch; }
+  .lede strong { color: var(--ink); }
+  .need {
+    margin-top: 22px; background: var(--bg-2); border: 1px solid var(--rule);
+    border-radius: 10px; padding: 14px 18px; font-size: 15px; color: var(--ink-2);
+  }
+  .need strong { color: var(--ink); }
+  main { padding: 12px 0 80px; }
+  section.step { display: flex; gap: 24px; padding: 36px 0; border-bottom: 1px solid var(--rule); }
+  .num {
+    flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%;
+    background: var(--ink); color: #fff; font-weight: 700; font-size: 15px;
+    display: flex; align-items: center; justify-content: center; margin-top: 2px;
+  }
+  .step-body { flex: 1; min-width: 0; }
+  h2 { font-size: 21px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 10px; }
+  h3 { font-size: 16px; font-weight: 700; margin: 20px 0 8px; }
+  p { color: var(--ink-2); margin-bottom: 10px; max-width: 68ch; }
+  p strong, li strong { color: var(--ink); }
+  ol.sub, ul.sub { margin: 8px 0 12px 22px; color: var(--ink-2); }
+  ol.sub li, ul.sub li { margin-bottom: 8px; }
+  pre {
+    background: var(--bg-2); border: 1px solid var(--rule); border-radius: 8px;
+    padding: 14px 18px; margin: 12px 0; overflow-x: auto;
+  }
+  code { font-family: "JetBrains Mono", monospace; font-size: 13.5px; color: var(--ink); }
+  p code, li code {
+    background: var(--bg-2); border: 1px solid var(--rule); border-radius: 4px;
+    padding: 1px 6px; font-size: 13px; white-space: nowrap;
+  }
+  kbd {
+    font-family: "JetBrains Mono", monospace; font-size: 13px; font-weight: 500;
+    background: var(--bg); border: 1px solid var(--rule-2); border-bottom-width: 2px;
+    border-radius: 5px; padding: 2px 7px; color: var(--ink); white-space: nowrap;
+  }
+  .note {
+    border-left: 3px solid var(--accent); background: var(--bg-2);
+    border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 14px 0;
+    font-size: 15px; color: var(--ink-2);
+  }
+  .note strong { color: var(--ink); }
+  .trouble { padding: 36px 0; border-bottom: 1px solid var(--rule); }
+  .trouble h2, .updates h2 { margin-bottom: 16px; }
+  .trouble dt { font-weight: 700; margin-top: 16px; }
+  .trouble dd { color: var(--ink-2); margin: 4px 0 0 0; max-width: 68ch; }
+  .updates { padding: 36px 0 0; }
+  a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  a:hover { color: var(--accent-deep); text-decoration: underline; }
+  @media (max-width: 640px) {
+    .wrap-narrow { padding: 0 22px; }
+    section.step { flex-direction: column; gap: 12px; }
+    h1 { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap-narrow">
+    <div class="kicker">bug-capture · one-time setup · ~10 min</div>
+    <h1>Setup for Rowena</h1>
+    <p class="lede">At the end: press <kbd>⌘⇧2</kbd> anywhere → screenshot → draw on it → type or dictate a note → one click files a Linear ticket into the <strong>Ponico Training</strong> project (DealDesk team).</p>
+    <div class="need"><strong>You need:</strong> a Mac, and the shared Linear API key from Nathaniel — he'll send it securely. Never paste the key anywhere except your <code>.env</code> file.</div>
+  </div>
+</header>
+
+<main class="wrap-narrow">
+
+  <section class="step">
+    <div class="num">1</div>
+    <div class="step-body">
+      <h2>Install Bun (the runtime)</h2>
+      <p>Open Terminal and run:</p>
+      <pre><code>curl -fsSL https://bun.sh/install | bash</code></pre>
+      <p>Then close and reopen Terminal so <code>bun</code> is on your PATH.</p>
+    </div>
+  </section>
+
+  <section class="step">
+    <div class="num">2</div>
+    <div class="step-body">
+      <h2>Clone and bootstrap</h2>
+      <pre><code>git clone https://github.com/nathan123ts/bug-capture.git
+cd bug-capture
+./install.sh</code></pre>
+      <p>The first run creates a <code>.env</code> config file and stops so you can fill it in.</p>
+    </div>
+  </section>
+
+  <section class="step">
+    <div class="num">3</div>
+    <div class="step-body">
+      <h2>Fill in your .env</h2>
+      <p>Open <code>.env</code> in any editor (e.g. <code>open -e .env</code>) and set two lines:</p>
+      <pre><code>LINEAR_API_KEY=lin_api_...   ← the key Nathaniel sends you
+REPORTER_NAME=Rowena</code></pre>
+      <p>Leave <code>LINEAR_TEAM_ID</code> and <code>LINEAR_PROJECT_ID</code> as they are — they already point at the DealDesk team and the Ponico Training project.</p>
+      <div class="note"><strong>Heads up:</strong> tickets will show Nathaniel as the creator — that's how the shared key works. The <code>REPORTER_NAME</code> stamp on each ticket is what says it came from you.</div>
+    </div>
+  </section>
+
+  <section class="step">
+    <div class="num">4</div>
+    <div class="step-body">
+      <h2>Start the server</h2>
+      <pre><code>./install.sh</code></pre>
+      <p>Run it again — this time it installs an always-on background server (it starts automatically at login from now on). You should see <strong>“Server installed and running”</strong>.</p>
+      <p>Sanity check: open <a href="http://localhost:7788">localhost:7788</a> — any response means the server is up.</p>
+    </div>
+  </section>
+
+  <section class="step">
+    <div class="num">5</div>
+    <div class="step-body">
+      <h2>Bind the ⌘⇧2 hotkey</h2>
+      <p>Using the built-in <strong>Shortcuts</strong> app (no extra software):</p>
+      <ol class="sub">
+        <li>Open <strong>Shortcuts</strong> → <strong>+</strong> (new shortcut) → search for and add the <strong>Run Shell Script</strong> action.</li>
+        <li>Set the script to (adjust if you cloned somewhere other than your home folder):<br /><code>/Users/&lt;your-username&gt;/bug-capture/capture.sh</code> &nbsp;·&nbsp; Shell: <code>/bin/bash</code></li>
+        <li>Click the shortcut's info button (ⓘ) → <strong>Add Keyboard Shortcut</strong> → press <kbd>⌘⇧2</kbd>.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="step">
+    <div class="num">6</div>
+    <div class="step-body">
+      <h2>First capture — grant permission</h2>
+      <p>Press <kbd>⌘⇧2</kbd>. macOS will ask for <strong>Screen Recording</strong> permission the first time — allow it (you may need to press the hotkey once more afterwards). Then:</p>
+      <ol class="sub">
+        <li>Drag a region (or press <kbd>Space</kbd> to grab a whole window; <kbd>Esc</kbd> cancels).</li>
+        <li>A window opens with your screenshot. Draw with <strong>pen / arrow / box</strong>, pick a color, <strong>undo</strong>/<strong>clear</strong> as needed.</li>
+        <li>The notes box is auto-focused — type or dictate (Wispr Flow works great). <strong>The first line becomes the ticket title.</strong></li>
+        <li>Click <strong>Create task</strong> (or press <kbd>⌘↵</kbd>). The new Linear ticket opens in a browser tab.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="trouble">
+    <h2>If something breaks</h2>
+    <dl>
+      <dt>Nothing happens on ⌘⇧2</dt>
+      <dd>Check the Shortcuts binding points at the right path, and that Screen Recording permission was granted (System Settings → Privacy &amp; Security → Screen Recording).</dd>
+      <dt>Page can't connect (localhost:7788)</dt>
+      <dd>Restart the server: <code>launchctl kickstart -k gui/$(id -u)/com.bugcapture</code>. Logs live at <code>~/.bugcapture/server.log</code>.</dd>
+      <dt>“LINEAR_API_KEY is not set”</dt>
+      <dd>Your <code>.env</code> didn't save, or the server started before you edited it. Fix <code>.env</code>, then run the restart command above.</dd>
+      <dt>Linear error on Create</dt>
+      <dd>The page shows the reason and keeps your drawing + notes, so fix and retry. If the key was revoked, ask Nathaniel for a new one.</dd>
+    </dl>
+  </section>
+
+  <section class="updates">
+    <h2>Later updates</h2>
+    <p>When Nathaniel ships changes:</p>
+    <pre><code>cd bug-capture
+git pull
+./install.sh</code></pre>
+  </section>
+
+</main>
+</body>
+</html>
